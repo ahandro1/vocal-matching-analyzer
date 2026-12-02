@@ -1,0 +1,36 @@
+# Voice-Match Finder — Phase 1 dependencies (Python 3.13, Windows, CPU-only)
+#
+# INSTALL ORDER MATTERS. Run these three steps in a fresh venv:
+#
+#   1. CPU-only torch (must use the pytorch CPU index):
+#        pip install torch==2.12.1 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+#   2. Core deps:
+#        pip install -r requirements.txt
+#   3. resemblyzer without its deps (it hard-pins the unbuildable `webrtcvad`
+#      distribution; webrtcvad-wheels below provides the importable module):
+#        pip install --no-deps resemblyzer==0.1.4 Unidecode==1.4.0
+#
+# See NOTES.md for why.
+
+# --- audio + ML core ---
+demucs==4.0.1
+torchcrepe==0.0.24
+librosa==0.11.0
+soundfile==0.14.0
+numpy==2.4.6
+
+# --- voice quality + timbre ---
+praat-parselmouth==0.4.7
+webrtcvad-wheels==2.0.14
+
+# --- web layer ---
+fastapi==0.139.0
+uvicorn[standard]==0.49.0
+
+# --- youtube audio download ---
+# If downloads start failing months from now, it's YouTube churn:
+#   pip install -U yt-dlp   fixes it.
+yt-dlp==2026.7.4
+
+# NOTE: torch==2.12.1 / torchaudio==2.11.0 are installed separately (step 1).
+# NOTE: resemblyzer==0.1.4 + Unidecode==1.4.0 installed separately (step 3).

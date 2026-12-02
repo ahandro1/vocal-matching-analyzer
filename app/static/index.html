@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voice-Match Finder</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="app-header">
+  <h1>Voice-Match Finder</h1>
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="overview">The Thing</button>
+    <button class="tab-btn" data-tab="detail">Per-Song Detail</button>
+    <button class="tab-btn" data-tab="analyze">Analyze / Status</button>
+    <button class="tab-btn" data-tab="download">Download</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- TAB 1: OVERVIEW -->
+  <section id="tab-overview" class="tab-panel active">
+    <div id="overview-empty" class="empty-state" hidden>
+      No songs analyzed yet &mdash; go to the <button class="link-btn" data-goto="analyze">Analyze tab</button> to get started.
+    </div>
+    <div id="overview-loading" class="loading-state">Loading summary&hellip;</div>
+    <div id="overview-content" hidden>
+
+      <p id="whole-song-note" class="hint whole-song-note" hidden></p>
+
+      <section class="card headline-card">
+        <h2 id="headline"></h2>
+        <ul id="bullets"></ul>
+      </section>
+
+      <section class="card search-terms-card">
+        <h3>Search vocabulary</h3>
+        <p class="hint">Click a chip to copy it, then paste it into Google / YouTube.</p>
+        <div id="search-terms" class="chip-row"></div>
+      </section>
+
+      <section class="card outlier-card" id="outlier-card" hidden>
+        <h3>Outlier</h3>
+        <p id="outlier-note"></p>
+      </section>
+
+      <section class="card">
+        <h3>Timbre similarity</h3>
+        <p class="hint">Cosine similarity between vocal timbre embeddings. Green = similar, red = dissimilar.</p>
+        <div id="heatmap-wrap"></div>
+      </section>
+
+      <section class="card">
+        <h3>Pitch range across songs</h3>
+        <p class="hint">Each bar spans the song's tessitura (comfortable singing range). Dots mark sustained notes.</p>
+        <div class="chart-wrap chart-wrap-tall">
+          <canvas id="pitch-range-chart"></canvas>
+        </div>
+      </section>
+
+    </div>
+  </section>
+
+  <!-- TAB 2: PER-SONG DETAIL -->
+  <section id="tab-detail" class="tab-panel">
+    <div id="detail-empty" class="empty-state" hidden>
+      No songs analyzed yet &mdash; go to the <button class="link-btn" data-goto="analyze">Analyze tab</button> to get started.
+    </div>
+    <div id="detail-content" hidden>
+      <div class="card">
+        <label for="song-select">Song</label>
+        <select id="song-select"></select>
+      </div>
+
+      <div id="song-detail-body" hidden>
+        <section class="card">
+          <div class="song-detail-header">
+            <h2 id="song-filename"></h2>
+            <div class="mode-toggle" id="song-mode-toggle" role="group" aria-label="Song analysis mode">
+              <button class="mode-btn" data-mode="vocals">Isolated vocals</button>
+              <button class="mode-btn" data-mode="full">Whole song</button>
+            </div>
+          </div>
+          <p class="hint">This choice decides how the song feeds &ldquo;The Thing&rdquo;.</p>
+          <div class="stat-grid" id="song-stats"></div>
+          <audio id="song-audio" controls></audio>
+
+          <div id="pitch-timeline-wrap">
+            <div class="pitch-timeline-header">
+              <h3>Live pitch timeline</h3>
+              <div class="note-readout">
+                <span id="live-note-name">&ndash;</span>
+                <span id="live-note-hz" class="live-note-hz"></span>
+              </div>
+            </div>
+            <p class="hint">Click anywhere on the timeline to jump the audio there.</p>
+            <div class="pitch-timeline-canvas-wrap">
+              <canvas id="pitch-timeline-canvas"></canvas>
+            </div>
+          </div>
+          <p id="pitch-timeline-empty" class="hint" hidden>Re-analyze this song to enable the pitch timeline.</p>
+        </section>
+
+        <section class="card">
+          <h3>Pitch histogram</h3>
+          <div class="chart-wrap">
+            <canvas id="pitch-histogram-chart"></canvas>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3>Sustained notes</h3>
+          <p class="hint">Click a row to jump the audio to that note and play it.</p>
+          <table class="sustained-table">
+            <thead>
+              <tr>
+                <th>Note</th>
+                <th>Duration (s)</th>
+                <th>Start</th>
+                <th>Vibrato rate (Hz)</th>
+                <th>Vibrato extent (cents)</th>
+              </tr>
+            </thead>
+            <tbody id="sustained-notes-body"></tbody>
+          </table>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: ANALYZE / STATUS -->
+  <section id="tab-analyze" class="tab-panel">
+    <section class="card">
+      <div class="analyze-header">
+        <h2>Songs</h2>
+        <button id="analyze-all-btn" class="primary-btn">Analyze all</button>
+      </div>
+      <p class="hint">Analyzes every song in both modes (isolated vocals and whole song).</p>
+      <div id="progress-wrap" hidden>
+        <div class="progress-bar-track">
+          <div id="progress-bar-fill" class="progress-bar-fill"></div>
+        </div>
+        <p id="progress-text"></p>
+        <p id="progress-error" class="error-text" hidden></p>
+      </div>
+      <table class="songs-table">
+        <thead>
+          <tr>
+            <th>Filename</th>
+            <th>Isolated vocals</th>
+            <th>Whole song</th>
+            <th>Chosen mode</th>
+          </tr>
+        </thead>
+        <tbody id="songs-list-body"></tbody>
+      </table>
+    </section>
+  </section>
+
+  <!-- TAB 4: DOWNLOAD -->
+  <section id="tab-download" class="tab-panel">
+    <section class="card">
+      <h2>Download from YouTube</h2>
+      <p class="hint">Pulls audio into the reference folder via yt-dlp. Once it finishes, go to Analyze to include it.</p>
+
+      <div class="form-row">
+        <label for="download-url">YouTube URL</label>
+        <input type="text" id="download-url" placeholder="https://www.youtube.com/watch?v=&hellip;">
+      </div>
+
+      <div class="form-row-group">
+        <div class="form-row">
+          <label for="download-format">Format</label>
+          <select id="download-format">
+            <option value="best">Best (native) &mdash; recommended</option>
+            <option value="mp3">MP3</option>
+            <option value="m4a">M4A</option>
+            <option value="wav">WAV</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label for="download-quality">Quality</label>
+          <select id="download-quality" disabled>
+            <option value="320">320 kbps</option>
+            <option value="256">256 kbps</option>
+            <option value="192">192 kbps</option>
+            <option value="128">128 kbps</option>
+          </select>
+        </div>
+      </div>
+      <p class="hint">YouTube audio is ~160 kbps lossy &mdash; higher settings avoid extra loss but can&rsquo;t add quality. &ldquo;Best (native)&rdquo; keeps the original.</p>
+
+      <button id="download-btn" class="primary-btn">Download</button>
+
+      <div id="download-progress-wrap" hidden>
+        <div class="progress-bar-track">
+          <div id="download-progress-fill" class="progress-bar-fill"></div>
+        </div>
+        <p id="download-progress-text"></p>
+        <p id="download-progress-error" class="error-text" hidden></p>
+        <div id="download-done-wrap" hidden>
+          <p id="download-done-text"></p>
+          <button id="download-goto-analyze-btn" class="primary-btn">Go to Analyze</button>
+        </div>
+      </div>
+    </section>
+  </section>
+
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
